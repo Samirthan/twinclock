@@ -5,7 +5,8 @@ Read this and change anything that is not true for you before you paste it.
 **Project title:** TwinClock
 
 **Short description:** Today's leaks. Tomorrow's decryption. An AI agent that finds exposed secrets
-and quantum-vulnerable encryption in one scan, and shows how they connect.
+and quantum-vulnerable encryption, checks live websites, and blocks new leaks before they are
+committed.
 
 **Track:** AI + Cybersecurity
 
@@ -24,13 +25,16 @@ team and need to know what to fix first.
 
 ## What it does
 
-TwinClock scans a folder and reports:
+* **Scans a project** (folder or ZIP) for exposed secrets, secrets still in git history, personal
+  data, weak cryptography and quantum-vulnerable cryptography, and shows how they connect
+* **Shows two clocks:** what can be abused today, and what must change for tomorrow, on a timeline
+  with a slider for your guess about the quantum computer
+* **Checks a live website** for post-quantum key exchange, old TLS and certificate problems
+* **Guards commits:** a git hook blocks a commit that adds a secret
+* **Helps fix:** steps and code examples (including hybrid ML-KEM encryption), a migration plan,
+  SARIF for code scanning and a CycloneDX cryptography inventory (CBOM)
 
-* exposed secrets and personal data, including secrets hidden in git history
-* quantum-vulnerable and already-weak cryptography in code, settings, certificates and key files
-* how problems connect, such as a leaked private key that belongs to the project's certificate
-* what to fix first, with an HTML report, SARIF for code scanning and a CycloneDX cryptography
-  inventory (CBOM)
+It runs as a local web app or from the command line.
 
 ## How I built it and how AI is used
 
@@ -47,6 +51,9 @@ reviewer, so the limits are enforced in code:
 * to dismiss a finding it must have read the file and quoted real text from it
 * it can never dismiss private or cloud keys, or findings in files with instructions aimed at AI
 
+The app itself is hardened: it listens only on your computer, needs a secret start link, blocks
+cross-site requests, unpacks ZIP files safely, and uses a strict Content Security Policy.
+
 Dates and risk calculations (Mosca's rule) are done by code, not by the model. A slider in the report
 shows how the risk changes with your guess about when quantum computers will arrive.
 
@@ -61,6 +68,10 @@ actions. It runs offline without AI, or with a local model, so private code can 
   `user:pass@example.com` were first reported as leaks. Better rules cut the "today" findings from
   26 to 10. It scanned 122 files in under 2 seconds, without the AI step.
 * **An AI that can be talked out of a finding.** The answer was to put the limits in code.
+
+* **Testing for post-quantum support without a post-quantum library.** The website check sends a
+  TLS 1.3 greeting that offers only hybrid ML-KEM groups and no key, so the server must answer with
+  the group it would choose.
 
 ## What I learned
 

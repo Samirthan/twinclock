@@ -80,7 +80,7 @@ def _squash(text):
 class Agent:
     def __init__(self, client, result, say=lambda message: None):
         self.client, self.result, self.say = client, result, say
-        queue = [f for f in result.findings if f.category != "ready"]
+        queue = [f for f in result.findings if f.category != "ready" and not f.ignored]
         self.queue = queue[:MAX_FINDINGS]
         self.left_out = len(queue) - len(self.queue)
         self.by_id = {f.id: f for f in self.queue}

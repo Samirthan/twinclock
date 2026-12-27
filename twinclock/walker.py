@@ -4,7 +4,8 @@ import os
 from pathlib import Path
 
 SKIP_DIRS = {".git", ".hg", ".svn", "node_modules", "venv", ".venv", "env", "__pycache__", "dist",
-             "build", "target", "vendor", ".idea", ".next", "coverage", "twinclock-report"}
+             "build", "target", "vendor", ".idea", ".next", "coverage", "twinclock-report",
+             "twinclock-data"}
 SKIP_EXTENSIONS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".pdf", ".zip", ".gz", ".7z",
                    ".rar", ".jar", ".class", ".exe", ".dll", ".so", ".bin", ".mp4", ".mp3", ".woff",
                    ".woff2", ".ttf", ".lock", ".map", ".pyc"}

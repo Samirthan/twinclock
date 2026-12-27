@@ -11,6 +11,13 @@ MAX_OUTPUT = 20_000_000
 HUNK = re.compile(r"^@@ -\S+ \+(\d+)")
 
 
+def git_environment():
+    """Environment for running git on a project we do not trust."""
+    # A crafted partial clone could make "git log" fetch missing files, and a fetch can run a
+    # command. No protocol is allowed and lazy fetching is off, so git stays on this computer.
+    return dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_ALLOW_PROTOCOL="none", GIT_NO_LAZY_FETCH="1")
+
+
 def scan_history(root: Path, known: set, max_commits: int = 1000):
     """Return (findings, message). `known` holds fingerprints still present in the current files."""
     if not (root / ".git").exists():
@@ -22,8 +29,7 @@ def scan_history(root: Path, known: set, max_commits: int = 1000):
                "log", "--all", "-p", "--unified=0", "--no-color", "--no-ext-diff", "--no-textconv",
                "--no-renames", f"--max-count={max_commits}", "--format=commit %H"]
     try:
-        result = subprocess.run(command, capture_output=True, timeout=120,
-                                env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+        result = subprocess.run(command, capture_output=True, timeout=120, env=git_environment())
     except (OSError, subprocess.TimeoutExpired) as error:
         return [], f"Git history was not checked: {type(error).__name__}."
     if result.returncode != 0:

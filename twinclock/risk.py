@@ -56,6 +56,7 @@ def status_of(f) -> str:
 
 def connect(findings, key_records):
     """Find problems that make each other worse."""
+    findings = [f for f in findings if not f.ignored]
     connections = []
     certificates = {pid: (path, line) for kind, pid, path, line in key_records if kind == "certificate"}
     for kind, pid, path, line in key_records:
@@ -63,7 +64,8 @@ def connect(findings, key_records):
             cert_path, _ = certificates[pid]
             ids = [f.id for f in findings if (f.path == path and f.rule in ("private-key", "private-key-algorithm"))
                    or (f.path == cert_path and f.rule == "certificate")]
-            connections.append({"finding_ids": ids, "source": "rule", "explanation":
+            if ids:
+                connections.append({"finding_ids": ids, "source": "rule", "explanation":
                 f"{path} is the private key for the certificate in {cert_path}. Anyone who has the project "
                 "can pretend to be this server today, and the same algorithm falls to a quantum computer tomorrow."})
 
@@ -94,7 +96,7 @@ def sort_findings(findings):
 
 
 def grade(findings) -> str:
-    live = [f for f in findings if f.category != "ready" and f.verdict != "likely-false-positive"]
+    live = [f for f in findings if f.live]
     severities = {f.severity for f in live}
     for letter, severity in (("F", "critical"), ("D", "high"), ("C", "medium"), ("B", "low")):
         if severity in severities:
@@ -104,7 +106,7 @@ def grade(findings) -> str:
 
 def default_actions(findings):
     """Action plan used when no AI model is available."""
-    live = [f for f in findings if f.verdict != "likely-false-positive"]
+    live = [f for f in findings if f.live]
     actions = []
     if any(f.category == "injection" for f in live):
         actions.append("Review files that contain instructions aimed at AI tools, and find out who added them.")

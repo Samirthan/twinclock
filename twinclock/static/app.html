@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TwinClock</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="34" height="24" viewBox="0 0 34 24" fill="none" stroke-width="2.4" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5" stroke="#ea580c"/><circle cx="22" cy="12" r="9.5" stroke="#7c66ea"/>
+      <path d="M12 7v5l3 2M22 7v5l-3 2" stroke="currentColor" stroke-linecap="round"/>
+    </svg>
+    TwinClock
+  </div>
+  <nav aria-label="Sections">
+    <a href="#scan" data-tab="scan">Scan a project</a>
+    <a href="#site" data-tab="site">Check a website</a>
+    <a href="#history" data-tab="history">History</a>
+    <a href="#settings" data-tab="settings">AI settings</a>
+  </nav>
+  <span class="badge" id="ai-badge">AI: checking</span>
+  <button type="button" id="theme">Light or dark</button>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="intro">
+      <h1>Today's leaks.<br>Tomorrow's decryption.</h1>
+      <p>Find secrets that can be abused now, and encryption that a quantum computer will break.</p>
+    </div>
+    <figure class="face today">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="rim" cx="60" cy="60" r="54"/><g id="ticks-now"></g>
+        <line class="hand hour" id="hour" x1="60" y1="60" x2="60" y2="32"/>
+        <line class="hand minute" id="minute" x1="60" y1="60" x2="60" y2="20"/>
+        <line class="hand second" id="second" x1="60" y1="66" x2="60" y2="16"/>
+        <circle class="pin" cx="60" cy="60" r="3.5"/>
+      </svg>
+      <figcaption><b>Now</b> a leaked key works today</figcaption>
+    </figure>
+    <figure class="face tomorrow">
+      <svg viewBox="0 0 120 120" role="img" aria-label="Days until NIST deprecates RSA and elliptic curves">
+        <circle class="rim" cx="60" cy="60" r="54"/><g id="ticks-later"></g>
+        <text class="days" id="days" x="60" y="65">...</text>
+        <text class="unit" x="60" y="82">days to 2030</text>
+      </svg>
+      <figcaption><b>2030</b> NIST deprecates RSA and ECC</figcaption>
+    </figure>
+  </div>
+
+  <section id="tab-scan" class="tab">
+    <div class="columns">
+      <form id="scan-form" class="panel">
+        <label for="path">Folder on this computer</label>
+        <input type="text" id="path" autocomplete="off" spellcheck="false" placeholder="D:\projects\my-app">
+        <div class="drop" id="drop">
+          <span id="file-name">Or drop a .zip of your project here</span>
+          <button type="button" id="choose">Choose a ZIP file</button>
+          <button type="button" id="clear-file" class="hidden">Remove</button>
+          <input type="file" id="file" accept=".zip,application/zip" class="hidden">
+        </div>
+        <label class="check"><input type="checkbox" id="history-check" checked> Also check git history (folders only)</label>
+        <label class="check"><input type="checkbox" id="ai-check"> Use the AI agent <span class="mute" id="ai-note"></span></label>
+        <details>
+          <summary>Change the quantum assumptions</summary>
+          <div class="years">
+            <label>Years your data must stay secret<input type="number" id="data-years" min="1" max="100" placeholder="auto"></label>
+            <label>Years you need to migrate<input type="number" id="migration-years" min="1" max="100" value="3"></label>
+            <label>Years until a quantum computer<input type="number" id="quantum-years" min="1" max="100" value="10"></label>
+          </div>
+        </details>
+        <button type="submit" class="primary" id="scan-button">Scan project</button>
+      </form>
+
+      <div>
+        <div class="panel">
+          <h2>No project ready?</h2>
+          <p>Make a fake clinic project with fake secrets and scan it. Then repair it and compare the grades.</p>
+          <div class="row">
+            <button type="button" id="demo">Scan the demo project</button>
+            <button type="button" id="fix" disabled>Repair the demo and scan again</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Commit guard</h2>
+          <p>Block a git commit that adds a secret. Type your project folder on the left first.</p>
+          <div class="row">
+            <button type="button" id="guard-on">Turn on</button>
+            <button type="button" id="guard-off">Turn off</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="message hidden" id="scan-message" role="alert"></p>
+    <div class="panel hidden" id="progress" aria-live="polite">
+      <h2><span class="spinner" aria-hidden="true"></span> Scanning</h2>
+      <ol id="log"></ol>
+    </div>
+  </section>
+
+  <section id="tab-site" class="tab hidden">
+    <form id="site-form" class="panel">
+      <label for="target">Website name</label>
+      <div class="row">
+        <input type="text" id="target" autocomplete="off" spellcheck="false" placeholder="example.com">
+        <button type="submit" class="primary" id="site-button">Check website</button>
+      </div>
+      <p class="mute">Makes a few ordinary secure connections, like a browser. Nothing is attacked or logged in to.
+      Check only sites you are allowed to check.</p>
+    </form>
+    <p class="message hidden" id="site-message" role="alert"></p>
+    <div id="site-result"></div>
+  </section>
+
+  <section id="tab-history" class="tab hidden">
+    <div class="panel">
+      <h2>Your scans</h2>
+      <div class="scroll"><table id="history-table"></table></div>
+      <p class="mute">Saved only on this computer, in the twinclock-data folder. Secrets are hidden in saved reports.</p>
+      <button type="button" id="history-clear">Delete all saved scans</button>
+    </div>
+  </section>
+
+  <section id="tab-settings" class="tab hidden">
+    <form id="key-form" class="panel">
+      <h2>AI agent</h2>
+      <p id="ai-status">Checking</p>
+      <label for="key">Gemini API key (free from aistudio.google.com)</label>
+      <div class="row">
+        <input type="password" id="key" autocomplete="off" spellcheck="false" placeholder="Paste your key">
+        <button type="submit" class="primary">Save key</button>
+      </div>
+      <div class="row">
+        <button type="button" id="key-test">Test the connection</button>
+        <button type="button" id="key-remove">Remove the key</button>
+      </div>
+      <p class="message hidden" id="key-message" role="alert"></p>
+      <p class="mute">The key stays on this computer, in the .env file, and is never shown again. When the AI agent is on,
+      code lines with secrets hidden are sent to the AI service. Do not use it on private code you may not share.</p>
+    </form>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>

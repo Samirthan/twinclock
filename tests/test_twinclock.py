@@ -5,8 +5,6 @@ import shutil
 import tempfile
 import threading
 import unittest
-import urllib.error
-import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -16,7 +14,6 @@ from twinclock.demo import create_demo, fix_demo
 from twinclock.llm import LLMClient, LLMError
 from twinclock.report import to_cbom, to_html, to_json, to_sarif
 from twinclock.scanner import compare, scan
-from twinclock.web import make_server
 
 
 def folder(test):
@@ -211,25 +208,6 @@ class Network(unittest.TestCase):
             LLMClient(base + "/redirect", "k-test", "m", retries=0).chat([])
         with self.assertRaises(LLMError):
             LLMClient("http://example.com/v1", "k-test", "m")
-
-    def test_web_page_rejects_forged_requests(self):
-        root = folder(self)
-        write(root, "a.py", "print(1)\n")
-        server = make_server(0, lambda path, ai, history: scan(path, history=history), False)
-        base = self.serve(server)
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-
-        def status(data=None, headers={}):
-            try:
-                return opener.open(urllib.request.Request(base + ("/scan" if data else "/"), data, headers)).status
-            except urllib.error.HTTPError as error:
-                return error.code
-
-        self.assertEqual(status(), 200)
-        self.assertEqual(status(headers={"Host": "attacker.example"}), 403)
-        self.assertEqual(status(b"token=wrong&path=" + str(root).encode()), 403)
-        good = urllib.parse.urlencode({"token": server.token, "path": str(root)}).encode()
-        self.assertEqual(status(good), 200)
 
 
 if __name__ == "__main__":

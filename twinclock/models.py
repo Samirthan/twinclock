@@ -28,6 +28,15 @@ class Finding:
     data_years: int = 0
     evidence_verified: bool = False
     at_risk: bool = False
+    ref: str = ""          # short stable id used in .twinclockignore
+    ignored: bool = False  # the project owner listed it in .twinclockignore
+    ignore_reason: str = ""
+
+    @property
+    def live(self) -> bool:
+        """A real, open problem: it counts towards the grade and the action plan."""
+        return (self.category != "ready" and not self.ignored
+                and self.verdict != "likely-false-positive")
 
     @property
     def clock(self) -> str:

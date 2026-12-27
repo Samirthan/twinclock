@@ -7,6 +7,7 @@ from pathlib import Path
 from . import __version__
 from .guard import scan_injection
 from .history import scan_history
+from .ignore import apply_ignores, set_refs
 from .leaks import redact_text, scan_pii, scan_secrets
 from .quantum import HAVE_CRYPTOGRAPHY, scan_code, scan_key_material
 from .risk import (SENSITIVE, Assumptions, apply_risk, connect, default_actions, default_data_years,
@@ -38,7 +39,7 @@ class Result:
         return grade(self.findings)
 
 
-def scan(root, assumptions=None, history=True, exclude=()) -> Result:
+def scan(root, assumptions=None, history=True, exclude=(), use_ignore=True) -> Result:
     root = Path(root).resolve()
     if not root.is_dir():
         raise ValueError(f"Not a folder: {root}")
@@ -79,6 +80,11 @@ def scan(root, assumptions=None, history=True, exclude=()) -> Result:
         unique.setdefault((f.rule, f.path, f.line, f.commit), f)
     findings = list(unique.values())
 
+    hidden = apply_ignores(root, findings) if use_ignore else set_refs(findings)
+    if hidden:
+        notes.append(f"{hidden} finding(s) are marked as ignored in this project's .twinclockignore file "
+                     "and do not count towards the grade. Check that you trust that file.")
+
     years, reason = default_data_years(findings, sensitive, assumptions)
     apply_risk(findings, assumptions, years)
     sort_findings(findings)
@@ -100,7 +106,7 @@ def scan(root, assumptions=None, history=True, exclude=()) -> Result:
 
 
 def plain_summary(result) -> str:
-    live = [f for f in result.findings if f.category != "ready" and f.verdict != "likely-false-positive"]
+    live = [f for f in result.findings if f.live]
     today = sum(1 for f in live if f.clock == "today")
     tomorrow = sum(1 for f in live if f.clock == "tomorrow")
     if not live:
